@@ -1,0 +1,33 @@
+"""Price a one-year at-the-money call and put with Black-Scholes."""
+
+import math
+
+from stochpricer import black_scholes_greeks, black_scholes_price
+
+SPOT = 100.0
+STRIKE = 100.0
+MATURITY = 1.0
+RATE = 0.04
+VOLATILITY = 0.20
+
+
+def main():
+    call = black_scholes_price(SPOT, STRIKE, MATURITY, RATE, VOLATILITY, kind="call")
+    put = black_scholes_price(SPOT, STRIKE, MATURITY, RATE, VOLATILITY, kind="put")
+    call_greeks = black_scholes_greeks(SPOT, STRIKE, MATURITY, RATE, VOLATILITY, kind="call")
+    put_greeks = black_scholes_greeks(SPOT, STRIKE, MATURITY, RATE, VOLATILITY, kind="put")
+    parity_gap = call - put - (SPOT - STRIKE * math.exp(-RATE * MATURITY))
+
+    print(f"spot {SPOT:.0f}, strike {STRIKE:.0f}, maturity {MATURITY:.0f}y, "
+          f"rate {RATE:.2%}, volatility {VOLATILITY:.2%}")
+    print(f"call: {call:.4f}")
+    print(f"  delta {call_greeks.delta:.4f}  gamma {call_greeks.gamma:.4f}  "
+          f"vega {call_greeks.vega:.4f}  theta {call_greeks.theta:.4f}")
+    print(f"put:  {put:.4f}")
+    print(f"  delta {put_greeks.delta:.4f}  gamma {put_greeks.gamma:.4f}  "
+          f"vega {put_greeks.vega:.4f}  theta {put_greeks.theta:.4f}")
+    print(f"put-call parity gap: {parity_gap:.2e}")
+
+
+if __name__ == "__main__":
+    main()
