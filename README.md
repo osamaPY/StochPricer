@@ -1,5 +1,7 @@
 # StochPricer
 
+Live report: <https://osamapy.github.io/StochPricer/>
+
 Small Python library for pricing vanilla options. It has Black-Scholes
 closed-form prices and Greeks, a Cox-Ross-Rubinstein binomial tree for
 European and American exercise, and Monte Carlo for European options with
@@ -24,7 +26,7 @@ Requires Python 3.10+, NumPy and SciPy.
 Install the tagged release from GitHub:
 
 ```powershell
-pip install "stochpricer @ git+https://github.com/osamaPY/StochPricer.git@v0.3.0"
+pip install "stochpricer @ git+https://github.com/osamaPY/StochPricer.git@v0.4.0"
 ```
 
 For development:
@@ -141,6 +143,14 @@ Y_cv = Y - beta * (X - S),   beta = Cov(Y, X) / Var(X)
 where `beta` is estimated from the same sample. Both methods can be combined;
 on the demo call the standard error falls from 0.0323 to 0.0064.
 
+The [report](https://osamapy.github.io/StochPricer/) has a longer derivation
+of the tree and Monte Carlo formulas, plus a convergence and error study:
+CRR error against step count (and the parity oscillation when the strike is
+not on a terminal node), American put convergence, `1 / sqrt(paths)` scaling
+of Monte Carlo standard errors, and a 200-seed check that reported standard
+errors and 95% intervals are calibrated. Build it with
+`python reports/build_report.py`.
+
 Conventions:
 
 - `vega` is per unit volatility: a change from 0.20 to 0.21 moves the price by
@@ -171,7 +181,7 @@ pytest
 python examples/demo.py
 ```
 
-114 tests check Black-Scholes against hard-coded textbook values and numerical
+123 tests check Black-Scholes against hard-coded textbook values and numerical
 integration of the risk-neutral expectation, put-call parity, Greeks against
 finite differences, bounds, monotonicity, scaling, extreme moneyness and input
 validation. The tree tests cover convergence to Black-Scholes as steps grow,
@@ -182,6 +192,9 @@ of bad steps, flags and probabilities. The Monte Carlo tests cover convergence
 to Black-Scholes, manual price and standard error calculations for plain,
 antithetic and control-variate sampling, variance reduction, `1 / sqrt(n)` error
 scaling, seeded determinism, parity, linear scaling and input validation.
+The report tests check the convergence ratios, parity sign flips, calibration
+range, table and chart helpers, and that the generated page is plain and
+self-contained.
 
 ## Limitations
 
@@ -191,6 +204,9 @@ scaling, seeded determinism, parity, linear scaling and input validation.
 - Monte Carlo has no path-dependent or American options, quasi-Monte Carlo or
   importance sampling. The control variate coefficient is estimated from the
   same sample, and the reported standard error ignores the uncertainty in that
-  coefficient. No C++ comparison yet.
+  coefficient.
 - Greeks come from Black-Scholes only; there are no tree or Monte Carlo Greeks,
   no rho, and no implied volatility solver.
+- No C++ implementation yet. The report covers one parameter set (spot 100,
+  strike 100, maturity 1 year, rate 4%, volatility 20%) and uses a 1600-step
+  tree as the American put reference.

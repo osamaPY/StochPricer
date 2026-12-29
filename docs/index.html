@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StochPricer report</title>
+<style>
+:root {
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #ffffff;
+  color: #111111;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.5;
+}
+main { max-width: 860px; margin: 0 auto; padding: 32px 20px 56px; }
+h1 { margin: 0 0 12px; font-size: 26px; line-height: 1.25; }
+h2 { margin: 32px 0 8px; font-size: 19px; }
+p { max-width: 76ch; }
+code, pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+}
+pre { overflow-x: auto; line-height: 1.45; }
+.table-wrap { overflow-x: auto; margin: 12px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #d0d0d0;
+  text-align: right;
+  white-space: nowrap;
+}
+th:first-child, td:first-child { text-align: left; }
+thead th { font-weight: 600; }
+tbody th { font-weight: 600; }
+.chart { overflow-x: auto; margin: 14px 0 6px; }
+.chart svg { display: block; width: 100%; min-width: 620px; height: auto; }
+.axis-label { fill: #555555; font-size: 11px; font-family: inherit; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.swatch { display: inline-block; width: 10px; height: 10px; margin-right: 6px; }
+footer { margin-top: 36px; padding-top: 12px; border-top: 1px solid #d0d0d0; font-size: 13px; }
+@media (max-width: 560px) {
+  main { padding-top: 20px; }
+  h1 { font-size: 22px; }
+}
+</style>
+</head>
+<body>
+<main>
+<h1>StochPricer report</h1>
+<p>This page runs the package at spot 100, strike 100, maturity 1 year, rate
+4% and volatility 20% unless a section says otherwise. Seeds are fixed, so the
+numbers are reproducible. The Black-Scholes call price for these inputs is
+9.9251.</p>
+
+<section>
+<h2>Binomial tree convergence</h2>
+<p>European call prices from the CRR tree compared with Black-Scholes, and
+American put prices compared with a 1600-step tree.</p>
+<div class="table-wrap"><table><thead><tr><th>steps</th><th>price</th><th>error vs Black-Scholes</th><th>error ratio</th></tr></thead><tbody><tr><td>16</td><td>9.8018</td><td>-1.233e-01</td><td></td></tr><tr><td>32</td><td>9.8631</td><td>-6.192e-02</td><td>1.99</td></tr><tr><td>64</td><td>9.8940</td><td>-3.103e-02</td><td>2.00</td></tr><tr><td>128</td><td>9.9095</td><td>-1.553e-02</td><td>2.00</td></tr><tr><td>256</td><td>9.9173</td><td>-7.768e-03</td><td>2.00</td></tr><tr><td>512</td><td>9.9212</td><td>-3.885e-03</td><td>2.00</td></tr><tr><td>1024</td><td>9.9231</td><td>-1.943e-03</td><td>2.00</td></tr><tr><td>2048</td><td>9.9241</td><td>-9.714e-04</td><td>2.00</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>steps</th><th>price</th><th>gap to 1600-step reference</th><th>error ratio</th></tr></thead><tbody><tr><td>50</td><td>6.3861</td><td>-1.747e-02</td><td></td></tr><tr><td>100</td><td>6.3954</td><td>-8.160e-03</td><td>2.14</td></tr><tr><td>200</td><td>6.3998</td><td>-3.794e-03</td><td>2.15</td></tr><tr><td>400</td><td>6.4020</td><td>-1.596e-03</td><td>2.38</td></tr><tr><td>800</td><td>6.4031</td><td>-5.316e-04</td><td>3.00</td></tr></tbody></table></div>
+<p>American put reference price (1600 steps):
+6.4036.</p>
+<div class="chart">
+<svg viewBox="0 0 640 360" role="img" aria-label="binomial tree absolute error against 1 / steps">
+<line x1="68" y1="312.0" x2="622" y2="312.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="60" y="316.0" text-anchor="end" class="axis-label">0</text>
+<line x1="68" y1="238.0" x2="622" y2="238.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="60" y="242.0" text-anchor="end" class="axis-label">0.0333</text>
+<line x1="68" y1="164.0" x2="622" y2="164.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="60" y="168.0" text-anchor="end" class="axis-label">0.0666</text>
+<line x1="68" y1="90.0" x2="622" y2="90.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="60" y="94.0" text-anchor="end" class="axis-label">0.0998</text>
+<line x1="68" y1="16.0" x2="622" y2="16.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="60" y="20.0" text-anchor="end" class="axis-label">0.1331</text>
+<line x1="68.0" y1="16" x2="68.0" y2="312" stroke="#e2e2e2" stroke-width="1"/>
+<text x="68.0" y="330.0" text-anchor="middle" class="axis-label">0</text>
+<line x1="206.5" y1="16" x2="206.5" y2="312" stroke="#e2e2e2" stroke-width="1"/>
+<text x="206.5" y="330.0" text-anchor="middle" class="axis-label">0.0169</text>
+<line x1="345.0" y1="16" x2="345.0" y2="312" stroke="#e2e2e2" stroke-width="1"/>
+<text x="345.0" y="330.0" text-anchor="middle" class="axis-label">0.0337</text>
+<line x1="483.5" y1="16" x2="483.5" y2="312" stroke="#e2e2e2" stroke-width="1"/>
+<text x="483.5" y="330.0" text-anchor="middle" class="axis-label">0.0506</text>
+<line x1="622.0" y1="16" x2="622.0" y2="312" stroke="#e2e2e2" stroke-width="1"/>
+<text x="622.0" y="330.0" text-anchor="middle" class="axis-label">0.0675</text>
+<line x1="68" y1="312" x2="622" y2="312" stroke="#555555" stroke-width="1"/>
+<line x1="68" y1="16" x2="68" y2="312" stroke="#555555" stroke-width="1"/>
+<text x="345.0" y="350" text-anchor="middle" class="axis-label">1 / steps</text>
+<text x="16" y="164.0" text-anchor="middle" transform="rotate(-90 16 164.0)" class="axis-label">absolute error</text>
+<path d="M581.3,37.8 L324.6,174.3 L196.3,243.0 L132.2,277.5 L100.1,294.7 L84.0,303.4 L76.0,307.7 L72.0,309.8" fill="none" stroke="#1f6f8b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M232.2,273.2 L150.1,293.9 L109.1,303.6 L88.5,308.5 L78.3,310.8" fill="none" stroke="#d17a22" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
+</div>
+<ul class="legend"><li><span class="swatch" style="background:#1f6f8b"></span>European call, K=100</li><li><span class="swatch" style="background:#d17a22"></span>American put, K=100</li></ul>
+<p class="caption">Absolute error against 1 / steps. Straight lines through
+the origin mean the error is proportional to 1 / steps. The American series
+uses steps 50 to 800; the reference tree has 1600 steps.</p>
+</section>
+
+<section>
+<h2>Strike alignment and parity oscillation</h2>
+<p>Here the strike is 105 instead of 100, so it does not sit on a terminal
+node of the tree.</p>
+<div class="table-wrap"><table><thead><tr><th>steps</th><th>price</th><th>error vs Black-Scholes</th></tr></thead><tbody><tr><td>64</td><td>7.5388</td><td>-2.818e-02</td></tr><tr><td>65</td><td>7.5947</td><td>+2.770e-02</td></tr><tr><td>66</td><td>7.5361</td><td>-3.086e-02</td></tr><tr><td>67</td><td>7.5939</td><td>+2.694e-02</td></tr><tr><td>68</td><td>7.5363</td><td>-3.071e-02</td></tr><tr><td>69</td><td>7.5931</td><td>+2.612e-02</td></tr><tr><td>70</td><td>7.5404</td><td>-2.659e-02</td></tr><tr><td>71</td><td>7.5922</td><td>+2.526e-02</td></tr></tbody></table></div>
+</section>
+
+<section>
+<h2>Monte Carlo error scaling</h2>
+<p>Standard error of the call price estimate as the number of paths grows,
+seed 0 for every run.</p>
+<div class="table-wrap"><table><thead><tr><th>paths</th><th>plain</th><th>antithetic</th><th>control variate</th><th>both</th></tr></thead><tbody><tr><td>1000</td><td>0.42903</td><td>0.34653</td><td>0.17686</td><td>0.10530</td></tr><tr><td>4000</td><td>0.22625</td><td>0.16546</td><td>0.08888</td><td>0.04640</td></tr><tr><td>16000</td><td>0.11307</td><td>0.08223</td><td>0.04466</td><td>0.02199</td></tr><tr><td>64000</td><td>0.05695</td><td>0.04122</td><td>0.02255</td><td>0.01128</td></tr><tr><td>256000</td><td>0.02850</td><td>0.02076</td><td>0.01129</td><td>0.00566</td></tr></tbody></table></div>
+<div class="chart">
+<svg viewBox="0 0 640 360" role="img" aria-label="Monte Carlo standard error against 1 / sqrt(paths)">
+<line x1="68" y1="312.0" x2="622" y2="312.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="60" y="316.0" text-anchor="end" class="axis-label">0</text>
+<line x1="68" y1="238.0" x2="622" y2="238.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="60" y="242.0" text-anchor="end" class="axis-label">0.1157</text>
+<line x1="68" y1="164.0" x2="622" y2="164.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="60" y="168.0" text-anchor="end" class="axis-label">0.2314</text>
+<line x1="68" y1="90.0" x2="622" y2="90.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="60" y="94.0" text-anchor="end" class="axis-label">0.3472</text>
+<line x1="68" y1="16.0" x2="622" y2="16.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="60" y="20.0" text-anchor="end" class="axis-label">0.4629</text>
+<line x1="68.0" y1="16" x2="68.0" y2="312" stroke="#e2e2e2" stroke-width="1"/>
+<text x="68.0" y="330.0" text-anchor="middle" class="axis-label">0</text>
+<line x1="206.5" y1="16" x2="206.5" y2="312" stroke="#e2e2e2" stroke-width="1"/>
+<text x="206.5" y="330.0" text-anchor="middle" class="axis-label">0.0085</text>
+<line x1="345.0" y1="16" x2="345.0" y2="312" stroke="#e2e2e2" stroke-width="1"/>
+<text x="345.0" y="330.0" text-anchor="middle" class="axis-label">0.017</text>
+<line x1="483.5" y1="16" x2="483.5" y2="312" stroke="#e2e2e2" stroke-width="1"/>
+<text x="483.5" y="330.0" text-anchor="middle" class="axis-label">0.0255</text>
+<line x1="622.0" y1="16" x2="622.0" y2="312" stroke="#e2e2e2" stroke-width="1"/>
+<text x="622.0" y="330.0" text-anchor="middle" class="axis-label">0.034</text>
+<line x1="68" y1="312" x2="622" y2="312" stroke="#555555" stroke-width="1"/>
+<line x1="68" y1="16" x2="68" y2="312" stroke="#555555" stroke-width="1"/>
+<text x="345.0" y="350" text-anchor="middle" class="axis-label">1 / sqrt(paths)</text>
+<text x="16" y="164.0" text-anchor="middle" transform="rotate(-90 16 164.0)" class="axis-label">standard error</text>
+<path d="M583.3,37.7 L325.7,167.3 L196.8,239.7 L132.4,275.6 L100.2,293.8" fill="none" stroke="#1f6f8b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M583.3,90.4 L325.7,206.2 L196.8,259.4 L132.4,285.6 L100.2,298.7" fill="none" stroke="#d17a22" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M583.3,198.9 L325.7,255.2 L196.8,283.4 L132.4,297.6 L100.2,304.8" fill="none" stroke="#4c7a34" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M583.3,244.7 L325.7,282.3 L196.8,297.9 L132.4,304.8 L100.2,308.4" fill="none" stroke="#8a3f7d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
+</div>
+<ul class="legend"><li><span class="swatch" style="background:#1f6f8b"></span>plain</li><li><span class="swatch" style="background:#d17a22"></span>antithetic</li><li><span class="swatch" style="background:#4c7a34"></span>control variate</li><li><span class="swatch" style="background:#8a3f7d"></span>both</li></ul>
+<p class="caption">Standard error against 1 / sqrt(paths). Straight lines
+through the origin mean the standard error is proportional to
+1 / sqrt(paths).</p>
+<p>Standard error calibration across 200 seeds with
+10000 paths per run. "std / SE" is the empirical standard
+deviation of the price estimates divided by the mean reported standard error;
+"95% coverage" is the share of runs where Black-Scholes lies within
+1.96 standard errors of the estimate.</p>
+<div class="table-wrap"><table><thead><tr><th>variant</th><th>mean price</th><th>mean reported SE</th><th>std across seeds</th><th>std / SE</th><th>95% coverage</th></tr></thead><tbody><tr><th scope="row">plain</th><td>9.9152</td><td>0.14400</td><td>0.15660</td><td>1.087</td><td>91.5%</td></tr><tr><th scope="row">antithetic</th><td>9.9177</td><td>0.10444</td><td>0.10096</td><td>0.967</td><td>94.0%</td></tr><tr><th scope="row">control variate</th><td>9.9228</td><td>0.05702</td><td>0.05114</td><td>0.897</td><td>95.5%</td></tr><tr><th scope="row">both</th><td>9.9285</td><td>0.02827</td><td>0.02911</td><td>1.030</td><td>96.0%</td></tr></tbody></table></div>
+</section>
+
+<section>
+<h2>Math notes</h2>
+<p>Black-Scholes assumes the stock follows geometric Brownian motion
+<code>dS = r S dt + sigma S dW</code> under the risk-neutral measure. The
+price at time zero is the discounted expected payoff:</p>
+<pre>price = exp(-r T) * E[payoff(S_T)]
+S_T   = S * exp((r - sigma^2 / 2) * T + sigma * sqrt(T) * Z),  Z ~ N(0, 1)</pre>
+<p>Integrating the payoff against the lognormal density of <code>S_T</code>
+gives the closed forms used by <code>black_scholes_price</code>:</p>
+<pre>d1 = (ln(S / K) + (r + sigma^2 / 2) * T) / (sigma * sqrt(T))
+d2 = d1 - sigma * sqrt(T)
+call = S * N(d1) - K * exp(-r T) * N(d2)
+put  = K * exp(-r T) * N(-d2) - S * N(-d1)</pre>
+<p><code>N</code> is the standard normal CDF. Greeks are derivatives of the
+price. <code>delta = N(d1)</code> for a call is also the share position in the
+replicating hedge, and <code>gamma</code> is its derivative with respect to
+spot:</p>
+<pre>delta_call = N(d1)                    delta_put = N(d1) - 1
+gamma      = phi(d1) / (S * sigma * sqrt(T))
+vega       = S * phi(d1) * sqrt(T)
+theta_call = -S * phi(d1) * sigma / (2 * sqrt(T)) - r K exp(-r T) N(d2)
+theta_put  = -S * phi(d1) * sigma / (2 * sqrt(T)) + r K exp(-r T) N(-d2)</pre>
+<p><code>phi</code> is the standard normal density. <code>vega</code> is per
+unit volatility and <code>theta</code> is the change per year of calendar
+time passing.</p>
+
+<p>The CRR tree matches the mean and variance of the log return over one step
+<code>dt = T / n</code>:</p>
+<pre>u = exp(sigma * sqrt(dt)),  d = 1 / u
+p = (exp(r dt) - d) / (u - d)</pre>
+<p>After <code>n</code> steps the log price is a sum of independent moves of
+size <code>log(u)</code>. By the central limit theorem that sum approaches
+the normal law of <code>log(S_T)</code> as <code>n</code> grows. Rolling the
+discounted expectation back through the tree gives the European value; at
+each node with <code>american=True</code> the value is the larger of the
+continuation value and the intrinsic value. Because the payoff is kinked at
+the strike, the European error is O(1 / n) rather than O(1 / sqrt(n)), and
+the error alternates with step parity when the strike is not on a terminal
+node. The American put has no closed form, so the report compares it with a
+finer tree.</p>
+
+<p>Monte Carlo estimates the same expectation from independent draws:</p>
+<pre>Y_i = exp(-r T) * payoff(S_T^(i))
+Y_hat = (1 / n) * sum Y_i
+Var(Y_hat) = Var(Y) / n,  standard error = s / sqrt(n)</pre>
+<p>where <code>s</code> is the sample standard deviation of the <code>Y_i</code>.
+The interval <code>Y_hat +/- 1.96 * s / sqrt(n)</code> covers the true price
+about 95% of the time for large <code>n</code> by the central limit
+theorem.</p>
+
+<p>Antithetic sampling pairs <code>Z</code> and <code>-Z</code> and averages
+the two payoffs into one unit:</p>
+<pre>Y_pair = (Y(Z) + Y(-Z)) / 2
+Var(Y_pair) = (Var(Y) / 2) * (1 + rho)</pre>
+<p><code>rho</code> is the correlation between the paired payoffs. A call
+payoff is monotone in <code>Z</code>, so <code>rho</code> is negative and the
+pair variance is below <code>Var(Y) / 2</code>. With <code>paths = 2m</code>
+there are <code>m</code> independent pairs and the standard error is taken
+across pairs.</p>
+
+<p>The control variate uses <code>X = exp(-r T) * S_T</code>, whose
+expectation is the spot price <code>S</code>:</p>
+<pre>Y_cv = Y - beta * (X - S),  beta = Cov(Y, X) / Var(X)
+Var(Y_cv) = Var(Y) * (1 - rho^2)</pre>
+<p>The optimal <code>beta</code> is estimated from the same sample, so the
+reported standard error ignores the small extra uncertainty in
+<code>beta</code>. With both methods on, the pair average is treated as the
+<code>Y</code> and the same control variate is applied to the pair values.</p>
+
+<p>The calibration table below checks the reported standard error against the
+actual spread of independent runs. If the estimator behaves as described, the
+ratio of empirical standard deviation to mean reported standard error is
+near 1 and the 1.96-SE intervals cover Black-Scholes about 95% of the
+time.</p>
+</section>
+
+<section>
+<h2>What the numbers show</h2>
+<ul><li>The European call error against Black-Scholes falls from 0.1233 at 16 steps to 0.0009714 at 2048 steps. Doubling the steps reduces it by a factor between 1.99 and 2.00, close to 2 for O(1 / n).</li><li>The American put error against the 1600-step tree falls from 0.01747 at 50 steps to 0.0005316 at 800 steps.</li><li>With K=105, the strike is not on a terminal node. The error alternates sign at every step, with magnitudes between 0.0253 and 0.0309 over steps 64 to 71, so comparing two trees with different parity can overstate the error.</li><li>Monte Carlo standard errors fall by a factor between 1.90 and 2.27 each time the path count grows 4x, consistent with 1 / sqrt(paths) up to seed-0 sampling noise. At 256000 paths the errors are plain 0.02850, antithetic 0.02076 (0.73x plain), control variate 0.01129 (0.40x plain), both 0.00566 (0.20x plain).</li><li>Across 200 seeds at 10000 paths, the empirical standard deviation divided by the mean reported standard error ranges from 0.897 to 1.087, and 1.96-SE coverage of Black-Scholes ranges from 91.5% to 96.0%. The deviation from 95% is at most 3.5 percentage points, against a 1.5-point standard error on this many seeds.</li></ul>
+</section>
+
+<section>
+<h2>Limitations</h2>
+<ul>
+<li>One parameter set (spot 100, maturity 1 year, rate 4%, volatility 20%)
+and one option type per table. Convergence rates can differ for deep
+in-the-money or out-of-the-money strikes and for high volatility.</li>
+<li>The American put reference is a
+1600-step tree, not a closed-form value.</li>
+<li>The calibration check uses 200 seeds at
+10000 paths on one option. On 200 runs the
+coverage estimate itself has a standard error of about 1.5 percentage
+points.</li>
+<li>No C++ implementation yet; this report covers the Python package
+only.</li>
+</ul>
+</section>
+
+<footer>
+Generated by <code>reports/build_report.py</code>; no external assets.
+</footer>
+</main>
+</body>
+</html>
