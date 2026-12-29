@@ -1,10 +1,11 @@
 """Black-Scholes prices and Greeks for European options without dividends."""
 
 import math
-import numbers
 from dataclasses import dataclass
 
 from scipy.special import ndtr
+
+from ._validation import _validate
 
 _SQRT_TWO_PI = math.sqrt(2.0 * math.pi)
 
@@ -23,33 +24,6 @@ class Greeks:
     gamma: float
     vega: float
     theta: float
-
-
-def _real(name, value):
-    if isinstance(value, bool) or not isinstance(value, numbers.Real):
-        raise ValueError(f"{name} must be a real number")
-    result = float(value)
-    if not math.isfinite(result):
-        raise ValueError(f"{name} must be finite")
-    return result
-
-
-def _positive(name, value):
-    result = _real(name, value)
-    if result <= 0.0:
-        raise ValueError(f"{name} must be positive")
-    return result
-
-
-def _validate(spot, strike, maturity, rate, volatility, kind):
-    spot = _positive("spot", spot)
-    strike = _positive("strike", strike)
-    maturity = _positive("maturity", maturity)
-    rate = _real("rate", rate)
-    volatility = _positive("volatility", volatility)
-    if kind not in ("call", "put"):
-        raise ValueError("kind must be 'call' or 'put'")
-    return spot, strike, maturity, rate, volatility
 
 
 def _d1_d2(spot, strike, maturity, rate, volatility):

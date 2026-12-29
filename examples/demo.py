@@ -1,14 +1,19 @@
-"""Price a one-year at-the-money call and put with Black-Scholes."""
+"""Compare Black-Scholes and binomial tree prices for a one-year option."""
 
 import math
 
-from stochpricer import black_scholes_greeks, black_scholes_price
+from stochpricer import (
+    binomial_tree_price,
+    black_scholes_greeks,
+    black_scholes_price,
+)
 
 SPOT = 100.0
 STRIKE = 100.0
 MATURITY = 1.0
 RATE = 0.04
 VOLATILITY = 0.20
+STEPS = 500
 
 
 def main():
@@ -17,6 +22,12 @@ def main():
     call_greeks = black_scholes_greeks(SPOT, STRIKE, MATURITY, RATE, VOLATILITY, kind="call")
     put_greeks = black_scholes_greeks(SPOT, STRIKE, MATURITY, RATE, VOLATILITY, kind="put")
     parity_gap = call - put - (SPOT - STRIKE * math.exp(-RATE * MATURITY))
+    tree_call = binomial_tree_price(
+        SPOT, STRIKE, MATURITY, RATE, VOLATILITY, kind="call", steps=STEPS
+    )
+    tree_american_put = binomial_tree_price(
+        SPOT, STRIKE, MATURITY, RATE, VOLATILITY, kind="put", steps=STEPS, american=True
+    )
 
     print(f"spot {SPOT:.0f}, strike {STRIKE:.0f}, maturity {MATURITY:.0f}y, "
           f"rate {RATE:.2%}, volatility {VOLATILITY:.2%}")
@@ -27,6 +38,9 @@ def main():
     print(f"  delta {put_greeks.delta:.4f}  gamma {put_greeks.gamma:.4f}  "
           f"vega {put_greeks.vega:.4f}  theta {put_greeks.theta:.4f}")
     print(f"put-call parity gap: {parity_gap:.2e}")
+    print(f"binomial call ({STEPS} steps): {tree_call:.4f}  "
+          f"gap to Black-Scholes: {tree_call - call:+.4f}")
+    print(f"binomial American put ({STEPS} steps): {tree_american_put:.4f}")
 
 
 if __name__ == "__main__":
