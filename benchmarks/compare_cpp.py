@@ -165,7 +165,7 @@ def format_table(rows: list[Comparison]) -> str:
     for row in rows:
         lines.append(
             f"{row.case.label:<26} {row.python_price:>10.6f} "
-            f"{row.python_ms:>10.4f} {row.cpp_ms:>9.4f} {row.speedup:>7.1f}x"
+            f"{row.python_ms:>10.5f} {row.cpp_ms:>9.5f} {row.speedup:>7.1f}x"
         )
     return "\n".join(lines)
 
