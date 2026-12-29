@@ -167,7 +167,17 @@ python benchmarks/compare_cpp.py
 
 The script looks for `cpp/build/stochpricer_bench` by default; pass
 `--cpp-bin PATH` to point at another build. CI compiles the binary and runs the
-comparison on Ubuntu; timings depend on the machine and compiler.
+comparison on Ubuntu; timings depend on the machine and compiler. One CI run on
+Python 3.12 printed:
+
+```text
+case                            price  python ms    C++ ms  speedup
+-------------------------------------------------------------------
+black-scholes call           9.925054    0.00303   0.00005    67.2x
+european tree call 500       9.921076    5.95013   0.07848    75.8x
+american tree put 500        6.402423   42.71661   2.18158    19.6x
+european tree call 2000      9.924059  116.74408   1.11007   105.2x
+```
 
 Python pays for the per-call validation, the `scipy.special.ndtr` calls in
 Black-Scholes, and the `**` powers inside the tree loops. The C++ code runs the
