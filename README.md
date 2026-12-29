@@ -1,8 +1,9 @@
 # StochPricer
 
 Small Python library for pricing vanilla options. It has Black-Scholes
-closed-form prices and Greeks, and a Cox-Ross-Rubinstein binomial tree for
-European and American exercise. Monte Carlo pricing comes next.
+closed-form prices and Greeks, a Cox-Ross-Rubinstein binomial tree for
+European and American exercise, and Monte Carlo for European options with
+antithetic variates and a control variate.
 
 ## What is in it
 
@@ -13,15 +14,17 @@ European and American exercise. Monte Carlo pricing comes next.
 - `binomial_tree_price(spot, strike, maturity, rate, volatility, kind="call", steps=100, american=False)`:
   recombining CRR tree with a chosen number of steps; `american=True` allows
   early exercise at any node.
+- `monte_carlo_price(spot, strike, maturity, rate, volatility, kind="call", paths=100_000, antithetic=False, control_variate=False, seed=None)`:
+  European price by simulation, returning `MonteCarloResult(price, standard_error, paths)`.
 
 ## Install
 
-Requires Python 3.10+ and SciPy.
+Requires Python 3.10+, NumPy and SciPy.
 
 Install the tagged release from GitHub:
 
 ```powershell
-pip install "stochpricer @ git+https://github.com/osamaPY/StochPricer.git@v0.2.0"
+pip install "stochpricer @ git+https://github.com/osamaPY/StochPricer.git@v0.3.0"
 ```
 
 For development:
@@ -36,7 +39,12 @@ python examples/demo.py
 ## Example
 
 ```python
-from stochpricer import binomial_tree_price, black_scholes_greeks, black_scholes_price
+from stochpricer import (
+    binomial_tree_price,
+    black_scholes_greeks,
+    black_scholes_price,
+    monte_carlo_price,
+)
 
 call = black_scholes_price(100, 100, 1.0, 0.04, 0.20, kind="call")
 greeks = black_scholes_greeks(100, 100, 1.0, 0.04, 0.20, kind="call")
@@ -44,15 +52,20 @@ tree_call = binomial_tree_price(100, 100, 1.0, 0.04, 0.20, kind="call", steps=50
 american_put = binomial_tree_price(
     100, 100, 1.0, 0.04, 0.20, kind="put", steps=500, american=True
 )
+mc_call = monte_carlo_price(
+    100, 100, 1.0, 0.04, 0.20, kind="call", paths=200_000, seed=0
+)
 print(f"{call:.4f}")              # 9.9251
 print(f"{greeks.delta:.4f}")      # 0.6179
 print(f"{tree_call:.4f}")         # 9.9211
 print(f"{american_put:.4f}")      # 6.4024
+print(f"{mc_call.price:.4f} +/- {mc_call.standard_error:.4f}")  # 9.9384 +/- 0.0323
 ```
 
 `examples/demo.py` prices a one-year at-the-money call and put at 4% rate and
-20% volatility, checks put-call parity, and compares a 500-step tree call with
-Black-Scholes. Output:
+20% volatility, checks put-call parity, compares a 500-step tree call with
+Black-Scholes, and runs the four Monte Carlo variance settings with 200,000
+paths. Output:
 
 ```text
 spot 100, strike 100, maturity 1y, rate 4.00%, volatility 20.00%
@@ -63,6 +76,11 @@ put:  6.0040
 put-call parity gap: 0.00e+00
 binomial call (500 steps): 9.9211  gap to Black-Scholes: -0.0040
 binomial American put (500 steps): 6.4024
+Monte Carlo call (200000 paths, seed 0):
+  plain            price 9.9384  std error 0.0323
+  antithetic       price 9.9260  std error 0.0234
+  control variate  price 9.9338  std error 0.0128
+  both             price 9.9243  std error 0.0064
 ```
 
 ## Method notes
@@ -102,6 +120,27 @@ payoffs. With `american=True` each node takes the larger of the continuation
 value and the intrinsic value. The European tree price converges to
 Black-Scholes at rate `O(1 / n)`.
 
+Monte Carlo samples `paths` terminal prices in one step:
+
+```text
+S_T = S * exp((r - sigma^2 / 2) * T + sigma * sqrt(T) * Z),  Z ~ N(0, 1)
+```
+
+and averages the discounted payoff. Its standard error is the sample standard
+deviation of the independent estimates divided by `sqrt(n)`, so it shrinks at
+rate `1 / sqrt(paths)`. With `antithetic=True` each draw `Z` is paired with
+`-Z`; the pair average is one independent estimate and `paths` must be even,
+so the standard error is taken over `paths / 2` pairs. With
+`control_variate=True` the discounted terminal price `X = exp(-rT) S_T` is
+subtracted with its known expectation `E[X] = S`:
+
+```text
+Y_cv = Y - beta * (X - S),   beta = Cov(Y, X) / Var(X)
+```
+
+where `beta` is estimated from the same sample. Both methods can be combined;
+on the demo call the standard error falls from 0.0323 to 0.0064.
+
 Conventions:
 
 - `vega` is per unit volatility: a change from 0.20 to 0.21 moves the price by
@@ -119,7 +158,11 @@ Conventions:
 - The tree raises `ValueError` when a coarse tree gives a risk-neutral
   probability `p` outside `(0, 1)`, which can happen with very low volatility
   relative to the rate and step size.
-- Inputs are scalars and outputs are plain floats.
+- Monte Carlo `paths` must be an integer of at least 2 (at least 4 and even
+  when `antithetic=True`); `antithetic` and `control_variate` must be booleans;
+  `seed` must be a non-negative integer or `None`.
+- Inputs are scalars and outputs are plain floats, except `monte_carlo_price`,
+  which returns a `MonteCarloResult`.
 
 ## Tests
 
@@ -128,20 +171,26 @@ pytest
 python examples/demo.py
 ```
 
-75 tests check Black-Scholes against hard-coded textbook values and numerical
+114 tests check Black-Scholes against hard-coded textbook values and numerical
 integration of the risk-neutral expectation, put-call parity, Greeks against
 finite differences, bounds, monotonicity, scaling, extreme moneyness and input
 validation. The tree tests cover convergence to Black-Scholes as steps grow,
 reference values, parity, linear scaling, American early exercise (American
 put above the European put and never below intrinsic value, American call
 equal to the European call without dividends), a one-step hand calculation, and rejection
-of bad steps, flags and probabilities.
+of bad steps, flags and probabilities. The Monte Carlo tests cover convergence
+to Black-Scholes, manual price and standard error calculations for plain,
+antithetic and control-variate sampling, variance reduction, `1 / sqrt(n)` error
+scaling, seeded determinism, parity, linear scaling and input validation.
 
 ## Limitations
 
-- Vanilla options only, no dividends. Black-Scholes covers European exercise;
-  early exercise is only available through the binomial tree.
+- Vanilla options only, no dividends. Black-Scholes and Monte Carlo cover
+  European exercise; early exercise is only available through the binomial tree.
 - Scalar inputs only; there is no array interface yet.
-- No Monte Carlo yet, so no variance reduction, convergence or C++ comparison.
-- Greeks come from Black-Scholes only; there are no tree Greeks or rho, and no
-  implied volatility solver.
+- Monte Carlo has no path-dependent or American options, quasi-Monte Carlo or
+  importance sampling. The control variate coefficient is estimated from the
+  same sample, and the reported standard error ignores the uncertainty in that
+  coefficient. No C++ comparison yet.
+- Greeks come from Black-Scholes only; there are no tree or Monte Carlo Greeks,
+  no rho, and no implied volatility solver.
