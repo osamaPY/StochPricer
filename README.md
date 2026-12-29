@@ -26,7 +26,7 @@ Requires Python 3.10+, NumPy and SciPy.
 Install the tagged release from GitHub:
 
 ```powershell
-pip install "stochpricer @ git+https://github.com/osamaPY/StochPricer.git@v0.4.0"
+pip install "stochpricer @ git+https://github.com/osamaPY/StochPricer.git@v0.5.0"
 ```
 
 For development:
@@ -151,6 +151,29 @@ of Monte Carlo standard errors, and a 200-seed check that reported standard
 errors and 95% intervals are calibrated. Build it with
 `python reports/build_report.py`.
 
+## C++ benchmark
+
+`cpp/stochpricer.cpp` is a standalone C++20 version of the Black-Scholes price
+and the CRR tree, with the same validation as the Python functions.
+`benchmarks/compare_cpp.py` runs both on the same four cases, checks that the
+prices agree within `1e-9`, and prints the average time per call over repeated
+calls. Both sides do one warm-up call first.
+
+```bash
+mkdir -p cpp/build
+g++ -O2 -std=c++20 -Wall -Wextra -Wpedantic -Werror cpp/stochpricer.cpp -o cpp/build/stochpricer_bench
+python benchmarks/compare_cpp.py
+```
+
+The script looks for `cpp/build/stochpricer_bench` by default; pass
+`--cpp-bin PATH` to point at another build. CI compiles the binary and runs the
+comparison on Ubuntu; timings depend on the machine and compiler.
+
+Python pays for the per-call validation, the `scipy.special.ndtr` calls in
+Black-Scholes, and the `**` powers inside the tree loops. The C++ code runs the
+same recursion with `std::erfc` and `std::pow`, single-threaded, without being
+wrapped as a Python extension.
+
 Conventions:
 
 - `vega` is per unit volatility: a change from 0.20 to 0.21 moves the price by
@@ -179,9 +202,10 @@ Conventions:
 ```powershell
 pytest
 python examples/demo.py
+python benchmarks/compare_cpp.py
 ```
 
-123 tests check Black-Scholes against hard-coded textbook values and numerical
+125 tests check Black-Scholes against hard-coded textbook values and numerical
 integration of the risk-neutral expectation, put-call parity, Greeks against
 finite differences, bounds, monotonicity, scaling, extreme moneyness and input
 validation. The tree tests cover convergence to Black-Scholes as steps grow,
@@ -194,7 +218,9 @@ antithetic and control-variate sampling, variance reduction, `1 / sqrt(n)` error
 scaling, seeded determinism, parity, linear scaling and input validation.
 The report tests check the convergence ratios, parity sign flips, calibration
 range, table and chart helpers, and that the generated page is plain and
-self-contained.
+self-contained. The C++ test checks price agreement between the built
+`cpp/build/stochpricer_bench` binary and Python; it skips when the binary is
+not built.
 
 ## Limitations
 
@@ -207,6 +233,8 @@ self-contained.
   coefficient.
 - Greeks come from Black-Scholes only; there are no tree or Monte Carlo Greeks,
   no rho, and no implied volatility solver.
-- No C++ implementation yet. The report covers one parameter set (spot 100,
-  strike 100, maturity 1 year, rate 4%, volatility 20%) and uses a 1600-step
-  tree as the American put reference.
+- The C++ code covers Black-Scholes prices and the CRR tree only, for the
+  benchmark. It has no Greeks or Monte Carlo and is not exposed as a Python
+  extension. The report covers one parameter set (spot 100, strike 100,
+  maturity 1 year, rate 4%, volatility 20%) and uses a 1600-step tree as the
+  American put reference.
