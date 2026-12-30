@@ -20,12 +20,22 @@ def _positive(name, value):
     return result
 
 
-def _validate(spot, strike, maturity, rate, volatility, kind):
+def _market(spot, strike, maturity, rate):
     spot = _positive("spot", spot)
     strike = _positive("strike", strike)
     maturity = _positive("maturity", maturity)
     rate = _real("rate", rate)
-    volatility = _positive("volatility", volatility)
+    return spot, strike, maturity, rate
+
+
+def _kind(kind):
     if kind not in ("call", "put"):
         raise ValueError("kind must be 'call' or 'put'")
+    return kind
+
+
+def _validate(spot, strike, maturity, rate, volatility, kind):
+    spot, strike, maturity, rate = _market(spot, strike, maturity, rate)
+    volatility = _positive("volatility", volatility)
+    _kind(kind)
     return spot, strike, maturity, rate, volatility

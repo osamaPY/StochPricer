@@ -3,9 +3,9 @@
 Live report: <https://osamapy.github.io/StochPricer/>
 
 Small Python library for pricing vanilla options. It has Black-Scholes
-closed-form prices and Greeks, a Cox-Ross-Rubinstein binomial tree for
-European and American exercise, and Monte Carlo for European options with
-antithetic variates and a control variate.
+closed-form prices, Greeks and implied volatility, a Cox-Ross-Rubinstein
+binomial tree for European and American exercise, and Monte Carlo for European
+options with antithetic variates and a control variate.
 
 ## What is in it
 
@@ -13,6 +13,8 @@ antithetic variates and a control variate.
   European call or put price with no dividends.
 - `black_scholes_greeks(...)`: returns `Greeks(delta, gamma, vega, theta)` for
   the same inputs.
+- `implied_volatility(price, spot, strike, maturity, rate, kind="call", tolerance=1e-8)`:
+  returns the volatility that reproduces a European option price.
 - `binomial_tree_price(spot, strike, maturity, rate, volatility, kind="call", steps=100, american=False)`:
   recombining CRR tree with a chosen number of steps; `american=True` allows
   early exercise at any node.
@@ -26,7 +28,7 @@ Requires Python 3.10+, NumPy and SciPy.
 Install the tagged release from GitHub:
 
 ```powershell
-pip install "stochpricer @ git+https://github.com/osamaPY/StochPricer.git@v0.5.0"
+pip install "stochpricer @ git+https://github.com/osamaPY/StochPricer.git@v0.6.0"
 ```
 
 For development:
@@ -45,11 +47,13 @@ from stochpricer import (
     binomial_tree_price,
     black_scholes_greeks,
     black_scholes_price,
+    implied_volatility,
     monte_carlo_price,
 )
 
 call = black_scholes_price(100, 100, 1.0, 0.04, 0.20, kind="call")
 greeks = black_scholes_greeks(100, 100, 1.0, 0.04, 0.20, kind="call")
+implied = implied_volatility(call, 100, 100, 1.0, 0.04, kind="call")
 tree_call = binomial_tree_price(100, 100, 1.0, 0.04, 0.20, kind="call", steps=500)
 american_put = binomial_tree_price(
     100, 100, 1.0, 0.04, 0.20, kind="put", steps=500, american=True
@@ -59,15 +63,16 @@ mc_call = monte_carlo_price(
 )
 print(f"{call:.4f}")              # 9.9251
 print(f"{greeks.delta:.4f}")      # 0.6179
+print(f"{implied:.4f}")           # 0.2000
 print(f"{tree_call:.4f}")         # 9.9211
 print(f"{american_put:.4f}")      # 6.4024
 print(f"{mc_call.price:.4f} +/- {mc_call.standard_error:.4f}")  # 9.9384 +/- 0.0323
 ```
 
 `examples/demo.py` prices a one-year at-the-money call and put at 4% rate and
-20% volatility, checks put-call parity, compares a 500-step tree call with
-Black-Scholes, and runs the four Monte Carlo variance settings with 200,000
-paths. Output:
+20% volatility, checks put-call parity, recovers the volatility from the call
+price, compares a 500-step tree call with Black-Scholes, and runs the four
+Monte Carlo variance settings with 200,000 paths. Output:
 
 ```text
 spot 100, strike 100, maturity 1y, rate 4.00%, volatility 20.00%
@@ -76,6 +81,7 @@ call: 9.9251
 put:  6.0040
   delta -0.3821  gamma 0.0191  vega 38.1388  theta -2.0454
 put-call parity gap: 0.00e+00
+implied volatility from call price: 0.2000
 binomial call (500 steps): 9.9211  gap to Black-Scholes: -0.0040
 binomial American put (500 steps): 6.4024
 Monte Carlo call (200000 paths, seed 0):
@@ -108,6 +114,12 @@ theta_put  = -S * phi(d1) * sigma / (2 * sqrt(T)) + r * K * exp(-r * T) * N(-d2)
 ```
 
 `N` is the standard normal CDF and `phi` its density.
+
+`implied_volatility` solves `black_scholes_price(...) = price` for volatility
+with Brent's method over the bracket `[1e-6, 5.0]`. The option price is
+monotone in volatility, so the root is unique when it exists inside the
+bracket. A price outside the range the bracket can produce (for example at or
+below the discounted intrinsic value) raises `ValueError`.
 
 The binomial tree uses the Cox-Ross-Rubinstein parametrisation with `n = steps`
 and `dt = T / n`:
@@ -197,6 +209,8 @@ Conventions:
 - `spot`, `strike`, `maturity` and `volatility` must be finite and positive.
 - `rate` must be finite; negative rates are allowed.
 - `kind` must be `"call"` or `"put"`.
+- `implied_volatility` needs a finite positive `price` and `tolerance` and
+  raises `ValueError` when the price has no solution in `[1e-6, 5.0]`.
 - `steps` must be a positive integer; `american` must be a boolean.
 - The tree raises `ValueError` when a coarse tree gives a risk-neutral
   probability `p` outside `(0, 1)`, which can happen with very low volatility
@@ -215,10 +229,13 @@ python examples/demo.py
 python benchmarks/compare_cpp.py
 ```
 
-125 tests check Black-Scholes against hard-coded textbook values and numerical
+155 tests check Black-Scholes against hard-coded textbook values and numerical
 integration of the risk-neutral expectation, put-call parity, Greeks against
 finite differences, bounds, monotonicity, scaling, extreme moneyness and input
-validation. The tree tests cover convergence to Black-Scholes as steps grow,
+validation. Implied volatility tests round-trip calls and puts across strikes,
+maturities, rates and volatilities, check call/put consistency, and reject
+prices with no solution. The tree tests cover convergence to Black-Scholes as
+steps grow,
 reference values, parity, linear scaling, American early exercise (American
 put above the European put and never below intrinsic value, American call
 equal to the European call without dividends), a one-step hand calculation, and rejection
@@ -241,8 +258,9 @@ not built.
   importance sampling. The control variate coefficient is estimated from the
   same sample, and the reported standard error ignores the uncertainty in that
   coefficient.
-- Greeks come from Black-Scholes only; there are no tree or Monte Carlo Greeks,
-  no rho, and no implied volatility solver.
+- Greeks come from Black-Scholes only; there are no tree or Monte Carlo Greeks
+  and no rho. Implied volatility uses the Black-Scholes model only, with a fixed
+  search bracket `[1e-6, 5.0]`.
 - The C++ code covers Black-Scholes prices and the CRR tree only, for the
   benchmark. It has no Greeks or Monte Carlo and is not exposed as a Python
   extension. The report covers one parameter set (spot 100, strike 100,

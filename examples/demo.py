@@ -6,6 +6,7 @@ from stochpricer import (
     binomial_tree_price,
     black_scholes_greeks,
     black_scholes_price,
+    implied_volatility,
     monte_carlo_price,
 )
 
@@ -25,6 +26,7 @@ def main():
     call_greeks = black_scholes_greeks(SPOT, STRIKE, MATURITY, RATE, VOLATILITY, kind="call")
     put_greeks = black_scholes_greeks(SPOT, STRIKE, MATURITY, RATE, VOLATILITY, kind="put")
     parity_gap = call - put - (SPOT - STRIKE * math.exp(-RATE * MATURITY))
+    implied = implied_volatility(call, SPOT, STRIKE, MATURITY, RATE, kind="call")
     tree_call = binomial_tree_price(
         SPOT, STRIKE, MATURITY, RATE, VOLATILITY, kind="call", steps=STEPS
     )
@@ -47,6 +49,7 @@ def main():
     print(f"  delta {put_greeks.delta:.4f}  gamma {put_greeks.gamma:.4f}  "
           f"vega {put_greeks.vega:.4f}  theta {put_greeks.theta:.4f}")
     print(f"put-call parity gap: {parity_gap:.2e}")
+    print(f"implied volatility from call price: {implied:.4f}")
     print(f"binomial call ({STEPS} steps): {tree_call:.4f}  "
           f"gap to Black-Scholes: {tree_call - call:+.4f}")
     print(f"binomial American put ({STEPS} steps): {tree_american_put:.4f}")
