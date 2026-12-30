@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "stochpricer"
-version = "0.5.0"
-description = "Option pricing: Black-Scholes, Greeks, binomial tree and Monte Carlo"
+version = "0.6.0"
+description = "Option pricing: Black-Scholes, Greeks, implied volatility, binomial tree and Monte Carlo"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

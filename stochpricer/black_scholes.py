@@ -3,11 +3,14 @@
 import math
 from dataclasses import dataclass
 
+from scipy.optimize import brentq
 from scipy.special import ndtr
 
-from ._validation import _validate
+from ._validation import _kind, _market, _positive, _validate
 
 _SQRT_TWO_PI = math.sqrt(2.0 * math.pi)
+_VOLATILITY_LOW = 1e-6
+_VOLATILITY_HIGH = 5.0
 
 
 @dataclass(frozen=True)
@@ -67,3 +70,27 @@ def black_scholes_greeks(spot, strike, maturity, rate, volatility, kind="call"):
         delta = float(ndtr(d1) - 1.0)
         theta = decay + rate * strike * discount * ndtr(-d2)
     return Greeks(delta=delta, gamma=float(gamma), vega=float(vega), theta=float(theta))
+
+
+def implied_volatility(price, spot, strike, maturity, rate, kind="call", tolerance=1e-8):
+    """Return the Black-Scholes volatility that matches a European option price.
+
+    Searches volatilities between _VOLATILITY_LOW and _VOLATILITY_HIGH. Raises
+    ValueError when price is not in the no-arbitrage range or has no solution
+    inside that interval.
+    """
+    spot, strike, maturity, rate = _market(spot, strike, maturity, rate)
+    _kind(kind)
+    price = _positive("price", price)
+    tolerance = _positive("tolerance", tolerance)
+
+    def residual(volatility):
+        return black_scholes_price(spot, strike, maturity, rate, volatility, kind) - price
+
+    if residual(_VOLATILITY_LOW) >= 0.0 or residual(_VOLATILITY_HIGH) <= 0.0:
+        raise ValueError(
+            f"price does not imply a volatility between {_VOLATILITY_LOW} and {_VOLATILITY_HIGH}"
+        )
+    return float(
+        brentq(residual, _VOLATILITY_LOW, _VOLATILITY_HIGH, xtol=tolerance, maxiter=200)
+    )
